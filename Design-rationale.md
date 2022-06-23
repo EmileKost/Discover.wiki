@@ -182,6 +182,18 @@ zorgt ervoor dat je de naam van de gebruiker kan ophalen.
 
 ### Vacatures zoeken
 
+````
+app.post('/', checkAuthenticated, async (req, res) => {
+  const input = req.body.search;
+  console.log(input);
+  let search = await Offers.find({title: {$regex: new RegExp('^' + input + '.*', 'i')}}).exec()
+   .then(response => {
+     console.log(response)
+     res.render('index', {data: response, name: req.user.name})
+   })
+})
+````
+
 ### Vacatures toevoegen aan favorieten
 
 Het moet voor de gebruiker mogelijk zijn om vacatures op te slaan, zodat deze later terug kunnen worden bekeken. Wij hebben dit gerealiseerd
