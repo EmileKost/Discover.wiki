@@ -973,6 +973,13 @@ Om te checken wat de uiteindelijke score is moet er bepaald worden welke van de 
 ````
 Om te kijken naar de hoogste score waren er verschillende if statements nodig die controleren of het variabele hoger is dan de ander. Als dit het geval is, dan moet er in de collectie Offers gezocht worden naar het score veld en de waarde die gelijk staat aan deze variabele. Als bijvoorbeeld dominant het hoogst is, dan wordt door middel van Offers.find({score: 'dominant'}) gezocht naar alle vacatures die een score van dominant hebben. Vervolgens wordt de results pagina gerenderd en wordt de data in object formaat meegegeven
 
+## Wat ging goed?
+* Mijn motivatie en productiviteit lagen super hoog
+* Alle functionaliteiten kunnen toevoegen
+* Vrijwel zonder hulp veel problemen en bugs kunnen oplossen
+
+## Wat ging minder goed?
+* Ik heb deze week geen aanmerkingen over het functioneren, alles liep perfect
 
 
 
