@@ -157,7 +157,7 @@ De eerste functionaliteit die er is na he succesvol inloggen is dat alle vacatur
 op de index pagina gerenderd door middel van ejs.
 
 ### Vacatures bekijken
-
+````
 const Offers = require('./models/joboffers.js');
 
 app.get('/', checkAuthenticated, async (req, res, next) => {
