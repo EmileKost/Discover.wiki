@@ -105,7 +105,7 @@ app.post('/login', checkNotAuthenticated, passport.authenticate('local', {
   failureFlash: true
 }))
 ```
-Voor het inlog systeem had ik verschillende packages nodig. De eerste is Passport. Passport is een middelware die het met ejs heel gemakkelijk maakt om een registreer en login systeem te bouwen. Door Passport kan er een account worden aangemaakt en kan het de input vergelijken om zo de juiste gebruiker met het juiste wachtwoord te valideren. De initializePassport functie roept het passport-config bestand aan die de waardes met elkaar vergelijkt. InitializePassport plaats de waarden bij de juiste variabele.
+Voor het inlog systeem had ik verschillende packages nodig. De eerste is Passport. Passport is een middelware die het met ejs heel gemakkelijk maakt om een registreer en login systeem te bouwen. Door Passport kan er een account worden aangemaakt en kan het de input vergelijken om zo de juiste gebruiker met het juiste wachtwoord te valideren. De initializePassport functie roept het passport-config bestand aan die de waardes met elkaar vergelijkt. InitializePassport plaats de waarden bij de juiste variabele. De andere package is bcrypt. Dit is zodat een wachtwoord encrypted wordt gemaakt.
 
 #### Passport-config.js bestand
 ````
@@ -214,6 +214,123 @@ module.exports = Blog;
 In het Schema geef je aan welke title's de verschillende dataobjecten hebben. Tevens kan je deze een type meegeven zoals een String of een Number. Zo voorkom je onnodige foutmeldingen en bugs. Je kan ook nog de waarde required meegeven. Hiermee kan je aangeven of een veld verplicht is voor het dataobject. Uiteindelijk moet je het Schema exporteren zodat die gebruikt kan worden. Omdat de naam het enkelvoud van de collecties naam is, weet door middel van Mongoose de database precies welke collectie bedoelt wordt.
 
 ### Het opslaan van de gebruikers data in de database
+Na het aanmaken van de database en de collectie erin, kon ik daadwerkelijk beginnen met het opslaan van de gebruikersdata. Door Mongoose is dit heel erg makkelijk.
+````
+app.post('/register', checkNotAuthenticated, async (req, res) => {
+  try {
+    const hashedPassword = await bcrypt.hash(req.body.password, 10)
+
+    //This is the required data that has to be stored in mongodb
+    const blog = new Blog({
+      name: req.body.name,
+      email: req.body.email,
+      password: hashedPassword
+    })
+    
+    //Saves user account data in mongodb, password is still secure and encrypted
+    blog.save()
+      .then((result) => {
+        console.log(result)
+      })
+      .catch((err) => {
+        console.log(error)
+      })
+
+    res.redirect('/login')
+  } catch {
+    res.redirect('/register')
+  }
+})
+````
+Om informatie op te slaan in Mongodb gebruik je in dit geval new Schema() omdat je bij het registreren een nieuw account aanmaakt. 
+Dit zet je in een variabele, in dit geval const blog. Daarna zet je elke veld in dit Schema en geef je aan welke waarden daarbij hoort doormiddel van een req.body. Als dit gedaan is wil je dat de blog wordt opgeslagen door middel van .save(). Omdat dit een promise is moet je wel nog een .then gebruiken om zo de resultaten op te halen. Hierna kon ik de gebruiker doorsturen naar de login pagina.
+
+<img width="693" alt="Schermafbeelding 2022-06-23 om 12 43 56" src="https://user-images.githubusercontent.com/70690100/175281219-f9fee4e6-ca89-4345-b0a0-8a2f849257fc.png">
+De nieuw aangemaakte data komt na het refreshen direct op de admin pagina van Mongodb te staan.
+
+### Opslaan van vacatures in de database
+Na het bespreken met Thierno wilde ik ook de vacatures in een database zetten. Dit werkte eigenlijk precies hetzelfde als bij het blog model. Alleen moest ik een formulier gebruiken die speciaal op de /developer route staat. Hierin kon ik op exact dezelfde wijze de vacatures opslaan.
+````
+
+const mongoose = require('mongoose');
+const Schema = mongoose.Schema;
+
+const jobOfferSchema = new Schema({
+    title: {
+        type: String,
+        required: true
+    },
+    location: {
+        type: String,
+        required: true
+    },
+    businessSectors: {
+        type: String,
+        required: true
+    },
+    introduction: {
+        type: String,
+        required: false
+    },
+    description: {
+        type: String,
+        required: false
+    },
+    responsibilities: {
+        type: String,
+        required: true
+    },
+    profile: {
+        type: String,
+        required: true
+    },
+    workingConditions: {
+        type: String,
+        required: true
+    },
+})
+
+const Offers = mongoose.model('Offers', jobOfferSchema);
+module.exports = Offers;
+````
+Dit is het datamodel voor de vacatures
+
+````
+app.post('/developer', (req, res) => {
+
+  const offer = new Offers({
+    title: req.body.title,
+    location: req.body.location,
+    businessSectors: req.body.businessSectors,
+    introduction: req.body.introduction,
+    description: req.body.description,
+    responsibilities: req.body.responsibilities,
+    profile: req.body.profile,
+    workingConditions: req.body.workingConditions
+  });
+
+  offer.save()
+  .then((result) => {
+    console.log(result)
+  })
+  .catch((err) => {
+    console.log(err)
+  })
+
+  res.render('developer');
+})
+````
+Dit is de code voor het opslaan van de vacatures
+
+![Schermafbeelding 2022-06-23 om 12 49 52](https://user-images.githubusercontent.com/70690100/175282290-b47a2001-ec31-429c-9139-770459330871.png)
+Dit is de admin pagina voor het toevoegen van vacatures
+
+
+
+
+
+
+
 
 
 
