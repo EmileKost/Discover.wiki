@@ -105,7 +105,7 @@ app.post('/login', checkNotAuthenticated, passport.authenticate('local', {
 In de app.post wordt de functie checkNotAuthenticated en passport.authenticate meegegeven. Als uit deze functie blijkt dat de
 gegevens kloppen, dan is er sprake van een succesRedirect. De gebruiker zal dan doorverwezen worden naar de index pagina.
 
-#### Passport-config.js
+**Passport-config.js**
 Deze functie hoort nog bij het inloggen, en is eigenlijk de functie die controleert of de juiste gegevens zijn ingevuld. Waar nodig
 zal deze functie de juiste foutmelding geven om de gebruiker te begeleiden. 
 ````
