@@ -981,6 +981,28 @@ Om te kijken naar de hoogste score waren er verschillende if statements nodig di
 ## Wat ging minder goed?
 * Ik heb deze week geen aanmerkingen over het functioneren, alles liep perfect
 
+## Reflectie
+
+### Web app from scratch
+* Wat ik meegenomen heb van WAFS is het ophalen, manipuleren en omzetten van data. In plaats van een API heb ik het nu
+uit een database opgehaald. Echter is het daarna renderen met .then en result nog steeds via dezelfde manier en heb ik dit kunnen toepassen.
+
+### CSS to the Rescue
+Ik heb geen CSS geschreven dit project en heb daarom dit vak niet toegepast. Wel raad ik iedereen aan om zo min mogelijk en als het dan toch moet de id's duidelijke namen te geven.
+
+### Progressive Web app
+* Wat ik heb meegenomen is dat het efficienter is om je web app via de server in te laden. Dit zorgt voor een snelere reactie tijd en zorgt voor zo min mogelijk interactie tussen de server en de client. Tevens is de website nu nog bruikbaar. Ondanks dat de gebruiker de Javascript zou uitzetten.
+* Ik had wel graag nog gebruik willen maken van een service worker
+
+### Browser Technologies
+* Wat ik heb meegenomen is het opstellen van een semantisch formulier zodat altijd iedereen deze kan invullen
+* Doordat de html semantisch is en de pagina's server side worden gerenderd is de website ook als de Javascript en CSS worden uitgezet nog steeds volledig bruikbaar.
+
+### Human Centered Design
+* Wat ik heb meegenomen is dat je de gebruikers eisen goed in kaart moet hebben. Hierdoor kon ik de focus leggen op functionaliteiten die essentieel waren.
+
+### Real Time Web
+* Ik heb realtime web niet toegepast in dit project.
 
 
 
