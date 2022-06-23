@@ -51,6 +51,36 @@ Na het doen van de DISC test krijgt de gebruiker resultaten met overeenkomsten v
 
 # Code bij functionaliteiten
 
+### Profiel aanmaken
+
+### Inloggen
+
+### Vacatures bekijken
+
+### Vacatures zoeken
+
+### Vacatures toevoegen aan favorieten
+
+### DISC persoonlijkheidstest
+
+<img width="301" alt="Schermafbeelding 2022-06-23 om 12 24 11" src="https://user-images.githubusercontent.com/74242736/175277883-bd84d475-b318-429f-9337-65231c581b7b.png">
+
+Ik heb elk antwoord één of meerdere classes toegewezen, voor de bijbehorende categorie van het DISC model. Vervolgens kan je dan met JS alle input radio selecteren met een class van Dominant Interactief Stabiel of Consciëntieus. Ik had online wat onderzoek gedaan naar hoe ik de persoonlijkheidstest met radio buttons kon maken. Daaruit kwam het .checked element. Hiermee kan je nalopen of een checkbox of radiobutton geselecteerd is door de gebruiker. Door een forEach te gebruiken met .checked kon ik alle radiobuttons nalopen. Vervolgens heb ik een if statement gemaakt voor wanneer de radio button gechecked is, om de counter +1 te geven aan de bijbehorende variabele. 
+
+<img width="547" alt="Schermafbeelding 2022-06-23 om 12 24 35" src="https://user-images.githubusercontent.com/74242736/175277956-8ac07c4a-680a-423f-a19b-151f45b6fbf2.png">
+
+<img width="661" alt="Schermafbeelding 2022-06-23 om 12 24 52" src="https://user-images.githubusercontent.com/74242736/175278018-25493183-2b29-4534-b74e-1ae1ae03cb92.png">
+
+Als laatste worden de resultaten na het versturen van het formulier onder het kopje resultaten weergeven. Wanneer er nog geen resultaten zijn is dit niet zichtbaar, en staat er dat de gebruiker de test eerst volledig moet afmaken. 
+
+<img width="434" alt="Schermafbeelding 2022-06-23 om 12 33 16" src="https://user-images.githubusercontent.com/74242736/175279519-be7cad5d-459f-41ce-bf9e-d2b7ff7bd277.png">
+<img width="434" alt="Schermafbeelding 2022-06-23 om 12 34 22" src="https://user-images.githubusercontent.com/74242736/175279639-7f3c27b9-be1c-4712-85ca-187ce6f2a290.png">
+
+
+### Vacatures adhv DISC test
+
+
+
 
 
 # Eindproduct
