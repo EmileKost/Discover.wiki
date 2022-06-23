@@ -53,13 +53,162 @@ Na het doen van de DISC test krijgt de gebruiker resultaten met overeenkomsten v
 
 ### Profiel aanmaken
 
+De eerste functionaliteit is de registreer functie. De gebruiker kan bij het registeren zijn naam, email en een zelf bedacht wachtwoord invullen.
+Deze informatie wordt gekoppeld aan een uniek gebruikers ID. Deze data wordt opgeslagen in een Mongodb collection genaamd Blogs. Doormiddel van
+Bcrypt en Passport kon de registreer functionaliteit worden ontwikkeld.
+````
+app.post('/register', checkNotAuthenticated, async (req, res) => {
+  try {
+    const hashedPassword = await bcrypt.hash(req.body.password, 10)
+
+    //This is the required data that has to be stored in mongodb
+    const blog = new Blog({
+      name: req.body.name,
+      email: req.body.email,
+      password: hashedPassword,
+    })
+    
+    //Saves user account data in mongodb, password is still secure and encrypted
+    blog.save()
+      .then((result) => {
+        console.log(result)
+      })
+      .catch((err) => {
+        console.log(error)
+      })
+
+    res.redirect('/login')
+  } catch {
+    res.redirect('/register')
+  }
+})
+````
+Bij de app.post van de /register route wordt het registreer formulier gesubmit. Wij hebben hier een try statement gebruikt zodat tijdens het
+uitvoeren van de code, er tegelijkertijd wordt gezocht naar errors. Als er geen errors worden gevonden worder allereerst een variabele aangemaakt
+voor hashedPassword. Dit is door middel van Bcrypt een encrypted wachtwoord geworden. In de functie wordt er een nieuwe blog aangemaakt. Blog 
+is in dit geval het datamodel van de collectie blogs. De blogs collectie is voor het maken van een account. Omdat er een nieuwe gebruiker 
+wordt aangemaakt hebben we gebruik gemaakt van new Blog zodat Mongoose weet dat er een nieuw dataobject zal worden toegevoegd. Door middel
+van body parser kunnen wij heel gemakkelijk de waardes ophalen door middel van req.body.name. Als de data aan het model is toegevoegd wordt 
+door middel van de .save() methode de data opgeslagen en toegevoegd aan de database. De gebruiker wordt doorverwezen naar de inlogpagina.
+
 ### Inloggen
 
+Als de gebruiker eenmaal een account heeft, komt deze op de inlog pagina terecht. Hier kan die zijn email en wachtwoord invullen om zo
+toegang te krijgen tot de vacaturebank. 
+````
+app.post('/login', checkNotAuthenticated, passport.authenticate('local', {
+  successRedirect: '/',
+  failureRedirect: '/login',
+  failureFlash: true
+}))
+````
+In de app.post wordt de functie checkNotAuthenticated en passport.authenticate meegegeven. Als uit deze functie blijkt dat de
+gegevens kloppen, dan is er sprake van een succesRedirect. De gebruiker zal dan doorverwezen worden naar de index pagina.
+
+#### Passport-config.js
+Deze functie hoort nog bij het inloggen, en is eigenlijk de functie die controleert of de juiste gegevens zijn ingevuld. Waar nodig
+zal deze functie de juiste foutmelding geven om de gebruiker te begeleiden. 
+````
+
+const LocalStrategy = require('passport-local').Strategy;
+const bcrypt = require('bcrypt');
+const Blog = require('./models/blog.js');
+
+module.exports = function(passport) {
+    passport.use(
+        new LocalStrategy({usernameField : 'email'},(email,password,done)=> {
+                //match user
+                Blog.findOne({email : email})
+                .then((user)=>{
+                 if(!user) {
+                     return done(null,false,{message : 'that email is not registered'});
+                 }
+                 //match pass
+                 bcrypt.compare(password,user.password,(err,isMatch)=>{
+                     if(err) throw err;
+
+                     if(isMatch) {
+                         return done(null,user);
+                     } else {
+                         return done(null,false,{message : 'pass incorrect'});
+                     }
+                 })
+                })
+                .catch((err)=> {console.log(err)})
+        })
+        
+    )
+    passport.serializeUser(function(user, done) {
+        done(null, user.id);
+      });
+      
+      passport.deserializeUser(function(id, done) {
+        Blog.findById(id, function(err, user) {
+          done(err, user);
+        });
+      }); 
+}; 
+````
+Allereerst wordt het email gecontroleerd. Als dit voltooid is, dan zal het wachtwoord worden vergeleken door middel van bcrypt. Als
+deze functie voltooid is, dan zal in de app.post de gebruiker worden doorverwezen naar de juiste pagina. Bij succes de indexpagina.
+
+### Renderen van vacatures op de index pagina
+De eerste functionaliteit die er is na he succesvol inloggen is dat alle vacatures uit de database worden opgehaald. Deze worden allemaal
+op de index pagina gerenderd door middel van ejs.
+
 ### Vacatures bekijken
+
+const Offers = require('./models/joboffers.js');
+
+app.get('/', checkAuthenticated, async (req, res, next) => {
+
+    Offers.find((err, docs) => {
+      if(!err) {
+        res.render('index', {
+          data: docs,
+          name: req.user.name
+        })
+      } else {
+        console.log('Failed to retrieve data')
+      }
+    })
+})
+````
+In de app.get van de index route wordt er een async functie uitgevoerd omdat we hier werken met data. Offers is de collectie waar alle
+vacatures in zijn te vinden. Omdat we alle vacatures willen renderen hebben we gebruik gemaakt van .find((err,docs) zodat alle documenten 
+en eventuele errors worden opgehaald. Het if statement zorgt er voor dat als er geen error uitkomt dat dan de index pagina moet worden gerenderd. 
+Bij het renderen geven wij een object mee die de vacatures meegeeft aan data, en de gebruikersnaam aan name. De checkAuthenticated functie
+zorgt ervoor dat je de naam van de gebruiker kan ophalen.
 
 ### Vacatures zoeken
 
 ### Vacatures toevoegen aan favorieten
+
+Het moet voor de gebruiker mogelijk zijn om vacatures op te slaan, zodat deze later terug kunnen worden bekeken. Wij hebben dit gerealiseerd
+door een veld in het user data model toe te voegen die een array opslaat. In deze array kunnen de objectId's van de opgeslagen vacatures worden
+gepusht zodat deze later weer kunnen worden gerenderd.
+````
+app.post('/:id', checkAuthenticated, (req, res) => {
+  const user = req.user.id;
+  const offerId = req.params.id;
+  
+  Blog.findOneAndUpdate({
+    _id: user
+  }, {
+    $push: {
+      favorites: offerId
+    }
+  })
+  .then((result) => {
+    console.log(result)
+    res.redirect('profile')
+  })
+})
+````
+In de app.post van de detailpagina speciaal voor de juiste vacature wordt allereerst weer het user id opgevraagd. Daarna wordt het objectId 
+van de vacature opgevraagd door middel van req.params.id. Dit zorgt ervoor dat het id in de url wordt gepakt, wat weer gelijk staat aan
+het objectId van de vacature. Omdat we zoeken naar bestaande data hebben wij findOneAndUpdate gebruikt om zo data toe te voegen. Het is is gelijk
+gezet aan user en door middel van $push wordt het offerId aan het juiste user model toegevoegd. De gebruiker wordt doorverwezen naar de profiel pagina omdat daar de favoriete vacatures zichbaar zullen zijn.
 
 ### DISC persoonlijkheidstest
 
@@ -71,10 +220,6 @@ Ik heb elk antwoord één of meerdere classes toegewezen, voor de bijbehorende c
 
 <img width="661" alt="Schermafbeelding 2022-06-23 om 12 24 52" src="https://user-images.githubusercontent.com/74242736/175278018-25493183-2b29-4534-b74e-1ae1ae03cb92.png">
 
-Als laatste worden de resultaten na het versturen van het formulier onder het kopje resultaten weergeven. Wanneer er nog geen resultaten zijn is dit niet zichtbaar, en staat er dat de gebruiker de test eerst volledig moet afmaken. 
-
-<img width="434" alt="Schermafbeelding 2022-06-23 om 12 33 16" src="https://user-images.githubusercontent.com/74242736/175279519-be7cad5d-459f-41ce-bf9e-d2b7ff7bd277.png">
-<img width="434" alt="Schermafbeelding 2022-06-23 om 12 34 22" src="https://user-images.githubusercontent.com/74242736/175279639-7f3c27b9-be1c-4712-85ca-187ce6f2a290.png">
 
 
 ### Vacatures adhv DISC test
