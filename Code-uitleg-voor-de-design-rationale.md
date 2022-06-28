@@ -183,7 +183,7 @@ app.get('/', checkAuthenticated, async (req, res, next) => {
 })
 ````
 Voordat er informatie vanuit de juiste collectie kan worden opgehaald moet eerst het passende datamodel worden gedeclareerd. In dit geval is dit het model jobOffers, omdat we opzoek zijn naar de vacatures. Omdat we alle vacatures willen ophalen kunnen we de methode .find() gebruiken. Hierin geven wij aan dat we errors en alle documenten zoeken. Als er geen foutmelding naar boven komt, dan wordt de indexpagina gerenderd en worden de vacatures in een object meegegeven.
-En als er wel een error is dan zal dit in de console.log komen te staan, maar zolang er een connectie is met de database zal dit niet zo snel gebeuren.
+En als er wel een error is dan zal dit in de console.log komen te staan, maar zolang er een connectie is met de database zal dit niet zo snel gebeuren. De functie checkAuthenticated wordt vaak meegegeven. Deze functie zorgt er namelijk voor dat wij gebruikersdata zoals de naam gemakkelijk kunnen opvragen.
 
 #### Renderen van de vacatures
 Voor het gemakkelijk renderen van data vanuit Node.js hebben wij gebruikt gemaakt van ejs. Zodat wij gemakkelijk client side Javascript in de HTML kunnen schrijven. Omdat er voor meerdere vacatures moet en worden gerenderd maken wij hier gebruik van een for loop. Dit had tevens ook met een forEach gekund. Met deze for loop gaan we door de gehele array heen en wordt een voor een elke vacature gerenderd tot dat ze allemaal zijn gerenderd.
@@ -245,7 +245,248 @@ Om goede feedback aan de gebruiker te geven hebben wij in de EJS gebruik gemaakt
                 </p>
                 <% } %>
 ````
-Dit is het else statement die na het if statement komt als er geen data is gevonden vanuit de database naar aanleiding van de zoekopdracht
+Dit is het else statement die na het if statement komt als er geen data is gevonden vanuit de database naar aanleiding van de zoekopdracht. Hierdoor krijgt de gebruiker duidelijke feedback over zijn zoekopdracht.
+
+### Detail pagina
+Op de detailpagina wordt voor elke vacature meer gedetailleerde informatie gegeven. Op deze pagina krijgen gebruikers tevens de optie om een vacature bij hun favoriete toe te voegen. De detail pagina kan per vacature gerenderd worden omdat de het objectId van de vacature in de link naar de detailpagina zit. 
+````
+app.get('/:id', (req, res) => {
+  Offers.findById(req.params.id)
+  .then(results => {
+    res.render('detailed', {data: results})
+  })
+  .catch((err) => {
+    console.log(err);
+    })
+  })  
+````
+Wij hebben body parser gebruikt, wat het hier mogelijk maakt om gemakkelijk het objectId uit de url op te halen. Dit objectId kunnen we weer plaatsen in de .findById() methode om zo de juiste data voor de detailpagina te laden en te renderen. 
+
+#### Toevoegen aan favorieten
+Op de detailpagina krijgt de gebruiker de mogelijkheid om de vacature aan zijn favorieten lijst toe te voegen. Het id van deze vacature wordt aan het user model toegevoegd in de database onder het veld "favorites". In favorites komt een array met objectId's te staan. Deze kunnen later op de profielpagina weer worden gerenderd.
+````
+app.post('/:id', checkAuthenticated, (req, res) => {
+  const user = req.user.id;
+  const offerId = req.params.id;
+  
+  Blog.findOneAndUpdate({
+    _id: user
+  }, {
+    $push: {
+      favorites: offerId
+    }
+  })
+  .then((result) => {
+    console.log(result)
+    res.redirect('profile')
+  })
+})
+````
+In de app.post van de detailpagina worden allereerst het id van de gebruiker en desbetreffende vacature opgehaald. Om de juiste gebruiker in de database te vinden gebruiken we de methode .findOneAndUpdate(). Dit mede omdat we al aan een bestaande gebruiker data willen toevoegen. Om de juiste gebruiker te vinden wordt het eerder gedeclareerde user id bij het veld _id geplaatst. Hierdoor weet de database precies om welke gebruiker het gaat en kan nu daadwerkelijk het id van de vacature worden toegevoegd. Door de methode $push kunnen we het offerId toevoegen aan het favorites veld. Het updaten van data is een promise. De return is het result, dit is de vernieuwde versie van de data van de gebruiker. Na het succesvol voltooien wordt de gebruiker doorgeleid naar de profielpagina, waar hij zijn opgeslagen vacatures kan vinden.
+
+### Profielpagina
+Direct vanuit de navigatie kan de gebruiker naar de profielpagina toe. Op de profielpagina kan de gebruiker zijn opgeslagen vacatures zien. Tevens kan die vanaf hier de DISC test starten om zo gepersonaliseerde vacatures te vinden. De DISC test wordt later bij de bijbehorende pagina technisch besproken.
+
+#### Renderen van de favoriet gemarkeerde vacatures
+Op de detailpagina van elke vacature kan de gebruiker de vacature opslaan. De vacature zijn objectId wordt toegevoegd aan de user favorites. Favorites is een array waar een ongelimiteerd aantal vacatures aan kan worden toegevoegd.
+````
+app.get('/profile', checkAuthenticated, (req, res, next) => {
+  const user = req.user.id;
+  Blog.findById(user).then(results => {
+
+    const allResults = results.favorites.map(element => {
+      return Offers.findById(element).exec();
+    });
+
+    Promise.all(allResults).then(data => {
+      res.render('profile', {
+        data: data,
+        name: req.user.name
+      })
+    })
+    
+  })
+  .catch((err) => {
+    console.log(err);
+  })
+})
+````
+De favoriete vacatures worden opgehaald doordat allereerst het user id wordt opgevraagd. Met dit user id kan de .findById() methode worden gebruikt. Omdat we alleen de favorites nodig hebben gebruikten we de .map methode en .exec om dit daadwerkelijk uit te voeren. Omdat dit meerdere promises zijn kunnen we gebruik maken van de Promise.all methode om zo elke gemaakte promise af te handelen. Als dit allemaal voltooid is kan de pagina worden gerenderd en wordt de juiste data in een object meegegeven. Voor het renderen wordt dezelfde for loop gebruikt als voor het renderen van de index pagina.
+
+#### Verwijderen van favoriet
+Na het toevoegen van een vacature moet de gebruiker natuurlijk ook de optie krijgen om deze weer te verwijderen. Op de profielpagina is dit mogelijk. Om het juiste id op te vragen zit het ObjectId van de vacature in de verwijder button verstopt. Bij het klikken hiervan wordt door middel van body parser dit id vanuit de value opgehaald.
+````
+app.post('/profile', checkAuthenticated, async (req, res) => {
+  const user = req.user.id;
+  const objectId = req.body.delete;
+  
+  await Blog.findByIdAndUpdate(user, {
+    $pull: {
+      favorites: objectId
+    }
+  })
+  res.redirect('profile')
+})
+````
+Omdat beide id's van zowel de vacature als de gebruiker bekend zijn is het heel gemakkelijk om de vacature te verwijderen. Door middel van .findByIdAndUpdate() en $pull kan de juiste vacature uit de favorites array worden verwijdert.
+
+### DISC Test pagina
+De DISC test is een formulier waarbij gebruikers verschillende opties krijgen, zij moeten aangeven welke zij het meeste bij zichzelf vinden passen. Deze data moet worden opgeslagen. Op basis van deze score worden er vacatures op basis van deze score gerenderd.
+
+#### Opslaan resultaten DISC test
+````
+app.post('/disc', checkAuthenticated, (req, res) => {
+  //declaring the point system
+  let dpoints = 0;
+  let ipoints = 0;
+  let spoints = 0;
+  let cpoints = 0;
+
+  const intro1 = req.body.intro1;
+  if(intro1 === 'direct') {
+    dpoints++;
+    ipoints++
+  } else if(intro1 === 'indirect') {
+    spoints++;
+    cpoints++;
+  }
+
+  const intro2 = req.body.intro2;
+  if(intro1 === 'mensgericht') {
+    dpoints++;
+    ipoints++
+  } else if(intro2 === 'taakgericht') {
+    spoints++;
+    cpoints++;
+  }
+  const question1 = req.body.vraag1;
+  if(question1 === 'dominant') {
+    dpoints++
+  } else if(question1 === 'interactive') {
+    ipoints++
+  } else if(question1 === 'stable') {
+    spoints++
+  } else if(question1 === 'conscientieus') {
+    cpoints++
+  }
+
+  const question2 = req.body.vraag2;
+  if(question2 === 'dominant') {
+    dpoints++
+  } else if(question2 === 'interactive') {
+    ipoints++
+  } else if(question2 === 'stable') {
+    spoints++
+  } else if(question2 === 'conscientieus') {
+    cpoints++
+  }
+
+  const question3 = req.body.vraag3;
+  if(question3 === 'dominant') {
+    dpoints++
+  } else if(question3 === 'interactive') {
+    ipoints++
+  } else if(question3 === 'stable') {
+    spoints++
+  } else if(question3 === 'conscientieus') {
+    cpoints++
+  }
+
+  const question4 = req.body.vraag3;
+  if(question4 === 'dominant') {
+    dpoints++
+  } else if(question4 === 'interactive') {
+    ipoints++
+  } else if(question4 === 'stable') {
+    spoints++
+  } else if(question4 === 'conscientieus') {
+    cpoints++
+  }
+
+  const question5 = req.body.karakter5;
+  if(question5 === 'dominant') {
+    dpoints++
+  } else if(question5 === 'interactive') {
+    ipoints++
+  } else if(question5 === 'stable') {
+    spoints++
+  } else if(question5 === 'conscientieus') {
+    cpoints++
+  }
+
+  const question6 = req.body.karakter6;
+  if(question6 === 'dominant') {
+    dpoints++
+  } else if(question6 === 'interactive') {
+    ipoints++
+  } else if(question6 === 'stable') {
+    spoints++
+  } else if(question6 === 'conscientieus') {
+    cpoints++
+  }
+
+  const question7 = req.body.karakter7;
+  if(question7 === 'dominant') {
+    dpoints++
+  } else if(question7 === 'interactive') {
+    ipoints++
+  } else if(question7 === 'stable') {
+    spoints++
+  } else if(question7 === 'conscientieus') {
+    cpoints++
+  }
+
+  const question8 = req.body.karakter8;
+  if(question8 === 'dominant') {
+    dpoints++
+  } else if(question8 === 'interactive') {
+    ipoints++
+  } else if(question8 === 'stable') {
+    spoints++
+  } else if(question8 === 'conscientieus') {
+    cpoints++
+  }
+
+  console.log('d points:' + dpoints)
+  console.log('i points:' + ipoints)
+  console.log('s points:' + spoints)
+  console.log('c points:' + cpoints)
+  
+  if(dpoints > ipoints ||  dpoints > spoints || dpoints > cpoints) {
+      Offers.find({score: "dominant"})
+      .then((dombo) => {
+        console.log(dombo)
+        res.render('results', {data: dombo})
+      })
+    }
+      else if(ipoints > dpoints ||  ipoints > spoints || ipoints > cpoints) {
+        Offers.find({score: "interactief"})
+        .then(dombo => {
+          console.log(dombo)
+          res.render('results', {data: dombo})
+        })
+        } else if(spoints > dpoints ||  ipoints > spoints || cpoints > cpoints){
+          Offers.find({score: "stabiel"})
+          .then(dombo => {
+            console.log(dombo)
+            res.render('results', {data: dombo})
+          })
+        } else if(cpoints > dpoints ||  ipoints > spoints || spoints > cpoints) {
+            Offers.find({score: "conscientieus"})
+            .then(dombo => {
+              console.log(dombo)
+              res.render('results', {data: dombo})
+            })
+  }
+  ````
+Elke radiobutton heeft bij elke vraag een verschillende value. Deze kan dominant, interactief, stabiel of conscientieus zijn. Bij de submit van het formulier worden al deze waarden opgeslagen bij het juiste kernwoord. Door verschillende if statements worden alle woorden gecontroleerd om te kijken of zij de hoogste score hebben. Het woord met de hoogste score is uiteindelijk het woord waarop de vacatures gebaseerd moeten zijn. De vacatures uit de database hebben al een veld met score waarbij dit uit een van de vier worden bestaat. Door de .find() methode kan er gezocht worden naar vacatures waarbij het score veld gelijk staan aan het winnende woord. Hierdoor worden alleen deze vacatures gerenderd en zijn deze op basis van de resultaten van de DISC test.
+
+## Installeren van dit project
+* Clone de repository
+* Open de terminal in jouw code editor
+* Typ npm install
+* Typ npm start
+* Het project is klaar voor gebruik
 
 
 
